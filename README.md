@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Digitalis Client Intelligence CRM
 
-## Getting Started
+Private outreach CRM for Digitalis — contacts, companies, addresses, interactions, and analytics. Built with **Next.js 16**, **Neon Postgres**, **Drizzle ORM**, **Auth.js**, and **Tailwind CSS 4**.
 
-First, run the development server:
+Full architecture, security model, test results, and Vercel go-live steps: **[docs/SYSTEM_DESIGN.md](./docs/SYSTEM_DESIGN.md)**.
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # set DATABASE_URL + AUTH_SECRET
+pnpm db:ensure-login-attempts
+pnpm db:seed
+pnpm db:seed:viewer
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email | Notes |
+| --- | --- | --- |
+| Owner | `SEED_OWNER_EMAIL` (default `owner@digitalis.local`) | Full edit |
+| Viewer | `dev.carnot@gmail.com` | Read-only teammate |
 
-## Learn More
+Passwords come from `.env.local` / seed scripts — never commit them.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Local development |
+| `pnpm build` / `pnpm start` | Production build |
+| `pnpm test` | Unit tests (Node test runner) |
+| `pnpm test:functional` | Live DB functional audit |
+| `pnpm test:all` | Unit + functional |
+| `pnpm db:push` | Push Drizzle schema to Neon |
+| `pnpm db:seed` | Ensure owner; import `data/outreach-schedule.csv` if present |
+| `pnpm db:seed:viewer` | Upsert view-only teammate |
+| `pnpm db:ensure-login-attempts` | Create rate-limit table if missing |
+| `pnpm db:studio` | Drizzle Studio |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Import data
 
-## Deploy on Vercel
+Place an Outreach Schedule CSV at `data/outreach-schedule.csv` (gitignored), then:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+pnpm db:seed:force
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Spreadsheet / plan files are **not** part of this repo.
+
+## Deploy
+
+See **§9 Deployment — Vercel** in [docs/SYSTEM_DESIGN.md](./docs/SYSTEM_DESIGN.md).
