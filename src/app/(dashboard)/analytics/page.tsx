@@ -67,8 +67,8 @@ export default async function AnalyticsPage({
   return (
     <>
       <Topbar
-        title="Analytics"
-        subtitle="Browse clients by month and year from the Outreach Schedule — e.g. everyone with a Contact Date in Nov 2024."
+        title="Client Book analytics"
+        subtitle="Outreach Schedule only — Cold Pipeline prospects are excluded from these charts and bid calculations."
         userName={session.user.name}
       />
 
@@ -120,6 +120,20 @@ export default async function AnalyticsPage({
         </div>
         {period.statusBreakdown.length > 0 ? (
           <div className="mt-4 flex flex-wrap gap-2">
+            {period.isCompletedPeriod && period.historicalBidSent > 0 ? (
+              <span className="rounded-full border border-brand/30 bg-brand-soft px-3 py-1 text-xs text-brand">
+                Historical Bid Sent:{" "}
+                <strong className="text-ink">{period.historicalBidSent}</strong>
+                <span className="ml-1 opacity-80">
+                  (Lost + Ghosted + On-Hold + One-Off + Retainer + Warm Lead)
+                </span>
+              </span>
+            ) : null}
+            {!period.isCompletedPeriod && period.pendingBids > 0 ? (
+              <span className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs text-blue-800">
+                Pending Bid: <strong>{period.pendingBids}</strong>
+              </span>
+            ) : null}
             {period.statusBreakdown.map((item) => (
               <span
                 key={item.status}
@@ -144,10 +158,15 @@ export default async function AnalyticsPage({
       </section>
 
       <section className="panel mt-5 p-5">
-        <h2 className="font-display text-2xl">Contact Date month → status result</h2>
+        <h2 className="font-display text-2xl">
+          Contacted Clients (Bid Outcomes)
+        </h2>
         <p className="mt-1 text-sm text-ink-soft">
-          For each Contact Date month on the Outreach Schedule, what status those
-          clients have now.
+          Outreach volume that received bids, broken down by how relationships
+          eventually ended. For completed months, Historical Bid Sent = Lost +
+          Ghosted + On-Hold + One-Off + Retainer + Warm Lead. Current-month{" "}
+          <strong>Pending Bid</strong> stays separate until prospects engage or
+          are reclassified — never counted as Ghosted early.
         </p>
         <div className="mt-4">
           <OutreachStatusStackChart

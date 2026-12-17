@@ -1,5 +1,10 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { IconSelect } from "@/components/ui/icon-select";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { PeriodBasis } from "@/db/queries/analytics";
 import { cn } from "@/lib/utils";
@@ -20,6 +25,8 @@ const MONTHS = [
   { value: "12", label: "December" },
 ];
 
+const DEFAULT_VISIBLE = 5;
+
 export function PeriodExplorerControls({
   years,
   year,
@@ -35,47 +42,56 @@ export function PeriodExplorerControls({
 }) {
   return (
     <div className="space-y-3">
-      <form className="filter-bar">
-        <label className="text-xs font-medium text-ink-soft">
-          Look up by
-          <select
+      <form className="filter-bar items-center">
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft">
+          <span className="shrink-0">Look up by</span>
+          <IconSelect
             name="basis"
             defaultValue={basis}
-            className="filter-input mt-1 block w-[11rem]"
+            compact
+            className="w-[12rem]"
+            icon="Clock3"
+            aria-label="Look up by"
           >
             <option value="contact">Contact Date</option>
             <option value="interaction">Last interaction</option>
-          </select>
+          </IconSelect>
         </label>
-        <label className="text-xs font-medium text-ink-soft">
-          Year
-          <select
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft">
+          <span className="shrink-0">Year</span>
+          <IconSelect
             name="year"
             defaultValue={String(year)}
-            className="filter-input mt-1 block w-[6.5rem]"
+            compact
+            className="w-[7.5rem]"
+            icon="CalendarDays"
+            aria-label="Year"
           >
             {years.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
-          </select>
+          </IconSelect>
         </label>
-        <label className="text-xs font-medium text-ink-soft">
-          Month
-          <select
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-ink-soft">
+          <span className="shrink-0">Month</span>
+          <IconSelect
             name="month"
             defaultValue={month ? String(month) : ""}
-            className="filter-input mt-1 block w-[9rem]"
+            compact
+            className="w-[10rem]"
+            icon="CalendarRange"
+            aria-label="Month"
           >
             {MONTHS.map((item) => (
               <option key={item.value || "all"} value={item.value}>
                 {item.label}
               </option>
             ))}
-          </select>
+          </IconSelect>
         </label>
-        <button type="submit" className="filter-chip is-active mt-4 sm:mt-5">
+        <button type="submit" className="filter-chip is-active">
           Show clients
         </button>
       </form>
@@ -127,6 +143,8 @@ export function PeriodClientTable({
   basis: PeriodBasis;
   returnTo: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
+
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-line px-4 py-10 text-center text-sm text-ink-soft">
@@ -136,11 +154,21 @@ export function PeriodClientTable({
     );
   }
 
+  const canToggle = rows.length > DEFAULT_VISIBLE;
+  const visibleRows =
+    expanded || !canToggle ? rows : rows.slice(0, DEFAULT_VISIBLE);
+  const hiddenCount = rows.length - DEFAULT_VISIBLE;
+
   return (
     <div className="overflow-hidden rounded-2xl border border-line">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-muted px-4 py-3">
         <p className="text-sm font-medium text-ink">
           {rows.length} client{rows.length === 1 ? "" : "s"} · {label}
+          {canToggle && !expanded ? (
+            <span className="ml-2 font-normal text-ink-soft">
+              (showing {DEFAULT_VISIBLE})
+            </span>
+          ) : null}
         </p>
         <p className="text-xs text-ink-soft">
           Based on {basis === "contact" ? "Contact Date" : "Last interaction"}
@@ -158,7 +186,7 @@ export function PeriodClientTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {rows.map((row) => (
+            {visibleRows.map((row) => (
               <tr key={row.id} className="hover:bg-surface-muted/70">
                 <td className="px-4 py-2.5">
                   <Link
@@ -191,6 +219,27 @@ export function PeriodClientTable({
           </tbody>
         </table>
       </div>
+      {canToggle ? (
+        <div className="border-t border-line bg-surface-muted/60 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition hover:text-brand-strong"
+          >
+            {expanded ? (
+              <>
+                <ChevronUp className="h-4 w-4" aria-hidden />
+                Show less
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4" aria-hidden />
+                Show {hiddenCount} more
+              </>
+            )}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

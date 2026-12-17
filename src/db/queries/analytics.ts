@@ -1,6 +1,15 @@
 import { and, asc, count, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { companies, contacts } from "@/db/schema";
+import {
+  BID_OUTCOME_STATUSES,
+  BID_OUTCOME_STATUS_SET,
+  currentMonthKey,
+  isCompletedMonth,
+  PENDING_BID_LABEL,
+  PENDING_BID_SOURCE_STATUS,
+  sumBidOutcomes,
+} from "@/lib/bid-outcomes";
 
 export function formatMonthLabel(month: string) {
   if (!/^\d{4}-\d{2}$/.test(month)) return month;
@@ -154,6 +163,20 @@ export async function getContactsForPeriod(
     .groupBy(contacts.relationshipStatus)
     .orderBy(desc(count()));
 
+  const counts: Record<string, number> = {};
+  for (const row of statusBreakdown) {
+    counts[row.status] = Number(row.value);
+  }
+
+  const periodKey =
+    options.month && options.month >= 1 && options.month <= 12
+      ? `${options.year}-${String(options.month).padStart(2, "0")}`
+      : null;
+  const completed =
+    periodKey != null ? isCompletedMonth(periodKey) : options.year < new Date().getUTCFullYear();
+  const historicalBidSent = sumBidOutcomes(counts);
+  const pendingBids = Number(counts[PENDING_BID_SOURCE_STATUS] ?? 0);
+
   return {
     rows,
     total: rows.length,
@@ -161,6 +184,9 @@ export async function getContactsForPeriod(
       status: row.status,
       value: Number(row.value),
     })),
+    historicalBidSent,
+    pendingBids,
+    isCompletedPeriod: completed,
     label: formatPeriodLabel(options.year, options.month),
     basis,
     year: options.year,
@@ -217,26 +243,71 @@ export async function getOutreachAnalytics(organizationId: string) {
     .groupBy(contacts.relationshipStatus)
     .orderBy(desc(count()));
 
-  const statuses = Array.from(
-    new Set(monthlyByStatus.map((row) => row.status)),
-  ).sort();
-
   const monthKeys = Array.from(
     new Set(monthlyByStatus.map((row) => row.month)),
   ).sort();
 
+  const activeMonth = currentMonthKey();
+
+  const otherStatuses = Array.from(
+    new Set(
+      monthlyByStatus
+        .map((row) => row.status)
+        .filter(
+          (status) =>
+            status !== PENDING_BID_SOURCE_STATUS &&
+            !BID_OUTCOME_STATUS_SET.has(status),
+        ),
+    ),
+  ).sort();
+
+  // Bid-outcome breakdown first, then pending bids, then other relationship statuses
+  const statuses = [
+    ...BID_OUTCOME_STATUSES,
+    PENDING_BID_LABEL,
+    ...otherStatuses,
+  ];
+
   const stackedByMonth = monthKeys.map((month) => {
-    const point: Record<string, string | number> = { month };
+    const counts: Record<string, number> = {};
+    for (const row of monthlyByStatus) {
+      if (row.month === month) {
+        counts[row.status] = Number(row.value);
+      }
+    }
+
+    const point: Record<string, string | number> = {
+      month,
+      historicalBidSent: sumBidOutcomes(counts),
+      pendingBids: Number(counts[PENDING_BID_SOURCE_STATUS] ?? 0),
+      isCurrentMonth: month === activeMonth ? 1 : 0,
+    };
+
     for (const status of statuses) {
       point[status] = 0;
     }
-    for (const row of monthlyByStatus) {
-      if (row.month === month) {
-        point[row.status] = Number(row.value);
-      }
+
+    for (const status of BID_OUTCOME_STATUSES) {
+      point[status] = Number(counts[status] ?? 0);
     }
+
+    // Current Bid Sent stays as pending — never folded into Ghosted/outcomes early
+    point[PENDING_BID_LABEL] = Number(counts[PENDING_BID_SOURCE_STATUS] ?? 0);
+
+    for (const status of otherStatuses) {
+      point[status] = Number(counts[status] ?? 0);
+    }
+
     return point;
   });
+
+  const historicalBidSentByMonth = stackedByMonth.map((row) => ({
+    month: String(row.month),
+    label: formatMonthLabel(String(row.month)),
+    historicalBidSent: Number(row.historicalBidSent),
+    pendingBids: Number(row.pendingBids),
+    isCurrentMonth: Number(row.isCurrentMonth) === 1,
+  }));
 
   return {
     totals: {
@@ -254,6 +325,7 @@ export async function getOutreachAnalytics(organizationId: string) {
       label: formatMonthLabel(String(row.month)),
     })),
     statuses,
+    historicalBidSentByMonth,
     outcomeByStatus: outcomeByStatus.map((row) => ({
       status: row.status,
       value: Number(row.value),

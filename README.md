@@ -38,6 +38,8 @@ Passwords come from `.env.local` / seed scripts — never commit them.
 | `pnpm db:push` | Push Drizzle schema to Neon |
 | `pnpm db:seed` | Ensure owner; import `data/outreach-schedule.csv` if present |
 | `pnpm db:seed:viewer` | Upsert view-only teammate |
+| `pnpm db:seed:cold` | Import Cold Outreach sheet → Cold Pipeline |
+| `pnpm db:ensure-cold` | Create cold_prospects tables if missing |
 | `pnpm db:ensure-login-attempts` | Create rate-limit table if missing |
 | `pnpm db:studio` | Drizzle Studio |
 

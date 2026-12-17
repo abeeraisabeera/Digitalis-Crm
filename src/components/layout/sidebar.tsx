@@ -11,12 +11,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Snowflake,
   Upload,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const links = [
+const clientBookLinks = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/companies", label: "Companies", icon: Building2 },
@@ -26,7 +27,42 @@ const links = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const coldPipelineLinks = [
+  { href: "/cold-pipeline", label: "Prospects", icon: Snowflake },
+];
+
 const STORAGE_KEY = "digitalis-sidebar-collapsed";
+
+function NavLink({
+  href,
+  label,
+  icon: Icon,
+  collapsed,
+  active,
+}: {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  collapsed: boolean;
+  active: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      title={label}
+      className={cn(
+        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+        collapsed && "justify-center px-2",
+        active
+          ? "bg-brand-soft text-brand-strong"
+          : "text-ink-soft hover:bg-surface-muted hover:text-ink",
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      {!collapsed ? <span>{label}</span> : null}
+    </Link>
+  );
+}
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -87,30 +123,43 @@ export function Sidebar() {
         </button>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1">
-        {links.map((link) => {
-          const Icon = link.icon;
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        {!collapsed ? (
+          <p className="mb-1 px-3 text-[0.65rem] font-semibold tracking-wide text-ink-soft uppercase">
+            Client Book
+          </p>
+        ) : null}
+        {clientBookLinks.map((link) => {
           const active =
             link.href === "/"
               ? pathname === "/"
               : pathname.startsWith(link.href);
-
           return (
-            <Link
+            <NavLink
               key={link.href}
-              href={link.href}
-              title={link.label}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                collapsed && "justify-center px-2",
-                active
-                  ? "bg-brand-soft text-brand-strong"
-                  : "text-ink-soft hover:bg-surface-muted hover:text-ink",
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {!collapsed ? <span>{link.label}</span> : null}
-            </Link>
+              {...link}
+              collapsed={collapsed}
+              active={active}
+            />
+          );
+        })}
+
+        <div className={cn("my-3 border-t border-line", collapsed && "mx-2")} />
+
+        {!collapsed ? (
+          <p className="mb-1 px-3 text-[0.65rem] font-semibold tracking-wide text-ink-soft uppercase">
+            Cold Pipeline
+          </p>
+        ) : null}
+        {coldPipelineLinks.map((link) => {
+          const active = pathname.startsWith(link.href);
+          return (
+            <NavLink
+              key={link.href}
+              {...link}
+              collapsed={collapsed}
+              active={active}
+            />
           );
         })}
       </nav>

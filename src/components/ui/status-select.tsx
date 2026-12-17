@@ -1,9 +1,9 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { statusSelectOptions } from "@/lib/status-options";
-import { statusClasses } from "@/lib/status";
 import { cn } from "@/lib/utils";
+import { IconSelect } from "@/components/ui/icon-select";
 
 export function StatusSelect({
   contactId,
@@ -17,43 +17,38 @@ export function StatusSelect({
   compact?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
-  const meta = statusClasses(value);
+  const [current, setCurrent] = useState(value);
 
   return (
-    <form
-      action={(formData) => {
-        startTransition(async () => {
-          await action(contactId, formData);
-        });
-      }}
-      className={cn("inline-flex", compact ? "min-w-[150px]" : "w-full")}
-    >
-      <select
+    <div className={cn("inline-flex", compact ? "min-w-[150px]" : "w-full")}>
+      <IconSelect
         name="relationshipStatus"
-        defaultValue={value}
+        value={current}
         disabled={pending}
-        onChange={(event) => {
-          event.currentTarget.form?.requestSubmit();
-        }}
-        className={cn(
-          "input-field cursor-pointer font-semibold",
-          compact ? "py-1.5 text-xs" : "text-sm",
-          meta.soft,
-          meta.tone,
-          pending && "opacity-60",
-        )}
+        compact={compact}
+        icon="CircleDot"
+        iconMap="clientStatus"
         aria-label="Change relationship status"
+        controlClassName={cn(pending && "opacity-60")}
+        onChange={(event) => {
+          const next = event.target.value;
+          setCurrent(next);
+          startTransition(async () => {
+            const formData = new FormData();
+            formData.set("relationshipStatus", next);
+            await action(contactId, formData);
+          });
+        }}
       >
         {statusSelectOptions.map((status) => (
           <option key={status} value={status}>
             {status === "Retainer" ? "Retainer ★ (priority)" : status}
           </option>
         ))}
-        {/* Keep current value selectable if it is a legacy status like Follow */}
         {!statusSelectOptions.includes(value as (typeof statusSelectOptions)[number]) && value ? (
           <option value={value}>{value}</option>
         ) : null}
-      </select>
-    </form>
+      </IconSelect>
+    </div>
   );
 }

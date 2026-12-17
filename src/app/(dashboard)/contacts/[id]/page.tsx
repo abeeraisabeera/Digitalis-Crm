@@ -12,6 +12,7 @@ import {
 import { DeleteContactButton } from "@/components/contacts/delete-contact-button";
 import { Topbar } from "@/components/layout/topbar";
 import { DateField, toDateInputValue } from "@/components/ui/date-field";
+import { IconSelect } from "@/components/ui/icon-select";
 import { StatusSelect } from "@/components/ui/status-select";
 import { db } from "@/db";
 import { getContactById } from "@/db/queries/contacts";
@@ -158,10 +159,12 @@ export default async function ContactDetailPage({
 
                 <label className="block text-sm font-medium sm:col-span-2">
                   Link existing company (optional)
-                  <select
+                  <IconSelect
                     name="companyId"
                     defaultValue={contact.companyId ?? ""}
-                    className="input-field mt-1.5"
+                    className="mt-1.5"
+                    icon="Building2"
+                    aria-label="Link existing company"
                   >
                     <option value="">None / create from company name above</option>
                     {companyOptions.map((company) => (
@@ -169,7 +172,7 @@ export default async function ContactDetailPage({
                         {company.name}
                       </option>
                     ))}
-                  </select>
+                  </IconSelect>
                 </label>
 
                 <label className="block text-sm font-medium">
@@ -183,21 +186,24 @@ export default async function ContactDetailPage({
 
                 <label className="block text-sm font-medium">
                   Status
-                  <select
+                  <IconSelect
                     name="relationshipStatus"
                     defaultValue={
                       contact.relationshipStatus === "Follow"
                         ? "Fallow"
                         : contact.relationshipStatus
                     }
-                    className="input-field mt-1.5"
+                    className="mt-1.5"
+                    icon="CircleDot"
+                    iconMap="clientStatus"
+                    aria-label="Relationship status"
                   >
                     {statusSelectOptions.map((status) => (
                       <option key={status} value={status}>
                         {status === "Retainer" ? "Retainer ★ (priority / ongoing)" : status}
                       </option>
                     ))}
-                  </select>
+                  </IconSelect>
                 </label>
 
                 <div className="sm:col-span-2 mt-2 rounded-2xl border border-brand/20 bg-brand-soft/40 p-4">
@@ -315,7 +321,12 @@ export default async function ContactDetailPage({
             <h2 className="font-display text-2xl">Log interaction</h2>
             {editable ? (
               <form action={createInteraction} className="mt-4 space-y-3">
-                <select name="interactionType" className="input-field" defaultValue="Email">
+                <IconSelect
+                  name="interactionType"
+                  defaultValue="Email"
+                  icon="MessageSquare"
+                  aria-label="Interaction type"
+                >
                   {["Email", "Call", "Meeting", "WhatsApp", "LinkedIn", "Proposal", "Other"].map(
                     (type) => (
                       <option key={type} value={type}>
@@ -323,11 +334,16 @@ export default async function ContactDetailPage({
                       </option>
                     ),
                   )}
-                </select>
-                <select name="direction" className="input-field" defaultValue="Outbound">
+                </IconSelect>
+                <IconSelect
+                  name="direction"
+                  defaultValue="Outbound"
+                  icon="ArrowLeftRight"
+                  aria-label="Direction"
+                >
                   <option value="Outbound">Outbound</option>
                   <option value="Inbound">Inbound</option>
-                </select>
+                </IconSelect>
                 <input
                   type="datetime-local"
                   name="occurredAt"

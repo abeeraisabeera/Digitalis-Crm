@@ -1,21 +1,28 @@
 # Digitalis Client Intelligence CRM — System Design
 
-**Version:** 1.0  
-**Date:** 16 December 2026  
+**Version:** 1.2  
+**Date:** 17 December 2026  
 **Stack:** Next.js 16 (App Router) · Neon PostgreSQL · Drizzle ORM · Auth.js (Credentials/JWT) · Tailwind CSS 4 · Vercel
 
 ---
 
 ## 1. Purpose
 
-Digitalis CRM is a private client-intelligence workspace for outreach and relationship tracking. It stores people, companies, addresses, interactions, and notes; prioritises **Retainer** relationships; and exposes analytics on outreach and interaction timing.
+Digitalis CRM is a private client-intelligence workspace with **two isolated branches**:
+
+| Branch | Name | Purpose |
+| --- | --- | --- |
+| Existing Outreach Schedule | **Client Book** | Historical clients & prospects |
+| Net-new discoveries | **Cold Pipeline** | Businesses contacted with no prior relationship |
+
+Branches never share list counts, bid analytics, or relationship charts. Conversion is the only bridge (copy into Client Book; cold row kept with trace).
 
 Primary actors:
 
 | Actor | Role | Capabilities |
 | --- | --- | --- |
-| Owner / Admin / Editor | `owner` / `admin` / `editor` | Full create, edit, soft-delete |
-| Teammate | `viewer` | Read-only browse of contacts, companies, analytics |
+| Owner / Admin / Editor | `owner` / `admin` / `editor` | Full create, edit, soft-delete, convert |
+| Teammate | `viewer` | Read-only browse (both branches) |
 
 ---
 
@@ -52,6 +59,7 @@ digitalis-crm/
 │   │   │   ├── companies/
 │   │   │   ├── addresses/
 │   │   │   ├── analytics/
+│   │   │   ├── cold-pipeline/     # Cold Pipeline (isolated)
 │   │   │   ├── imports/
 │   │   │   └── settings/
 │   │   └── api/auth/[...nextauth]/
@@ -83,10 +91,18 @@ digitalis-crm/
 | `import_batches` / `import_rows` | Import history |
 | `audit_logs` | Reserved for change history |
 | `login_attempts` | Rate-limit ledger (email + hashed IP, no passwords) |
+| `cold_prospects` | Cold Pipeline businesses (isolated from Client Book); `phone`, `is_favorite`, soft `archived_at` |
+| `cold_prospect_notes` | Cold Pipeline notes / interaction history |
 
-**Soft delete:** contacts/companies set `archived_at`; list queries filter `archived_at IS NULL`.
+**UI animations:** reusable Motion components in `src/components/animations/` (toggle, hold-to-confirm, magnetic button, sliding tabs, skeleton handoff, progress button, origin-aware menu, expandable search, velocity tilt, liquid favourite). Reduced-motion and touch fallbacks included.
 
-**Contact Date:** stored as `contacts.first_contact_date` (from Outreach Schedule). Not mixed with a separate “Cold Outreach” sheet.
+**Soft delete:** contacts/companies/cold_prospects set `archived_at`; list queries filter `archived_at IS NULL`.
+
+**Contact Date (Client Book):** `contacts.first_contact_date` from Outreach Schedule only.
+
+**Cold Pipeline statuses:** `On-Hold`, `Invite Sent`, `Unengaged`, `Connected`, `Ghosted`, `Converted`, `Retainer`, `Lost`.
+
+**Conversion:** `convertColdProspect` copies into `companies`/`contacts`, copies notes, sets `converted_at` + FK links, marks cold status `Converted`, does not delete the cold row.
 
 ---
 
@@ -114,17 +130,20 @@ Viewer teammate (seeded): `dev.carnot@gmail.com` — role `viewer`.
 ## 6. Key flows
 
 ### 6.1 Login
+
 1. Client posts email/password (+ sanitised `callbackUrl`).
 2. Server validates email shape, clamps password length, hashes IP.
 3. Rate-limit check → bcrypt verify → membership required.
 4. JWT issued with `organizationId` + `role`.
 
 ### 6.2 Edit contact
+
 1. UI only renders editors when `canEdit(session.role)`.
 2. Server Action calls `requireEditor()` (DB role check).
 3. Zod validates payload; UUID/org checks; update + revalidate paths.
 
 ### 6.3 Soft delete
+
 1. Confirm dialog requires `confirmDelete=yes`.
 2. Sets `archived_at`; redirects via `safeReturnPath`.
 
@@ -201,12 +220,14 @@ App repo (`digitalis-crm`):
 ## 9. Deployment — Vercel (go-live checklist)
 
 ### 9.1 Prerequisites
+
 1. Neon project with the schema applied (`pnpm db:push` or SQL migrate).
 2. Data already seeded in Neon (contacts) **or** place CSV at `data/outreach-schedule.csv` and run `pnpm db:seed:force` locally against production DB once.
 3. Viewer account: `pnpm db:seed:viewer` (against the same DB).
 4. Strong `AUTH_SECRET` (`openssl rand -base64 32`).
 
 ### 9.2 GitHub
+
 1. Create a GitHub repo.
 2. From `digitalis-crm/`:
 
@@ -214,11 +235,12 @@ App repo (`digitalis-crm`):
 git add .
 git status   # confirm no .env.local / CSV / xlsx
 git commit -m "Initial Digitalis CRM release"
-git remote add origin <your-github-url>
+git remote add origin <your-github-url
 git push -u origin main
 ```
 
 ### 9.3 Vercel project
+
 1. [vercel.com](https://vercel.com) → **Add New Project** → import the GitHub repo.
 2. **Root Directory:** leave as repo root (this folder is already the Next app).
 3. **Framework Preset:** Next.js (auto-detected).
@@ -238,16 +260,19 @@ git push -u origin main
 Do **not** set seed passwords in Vercel unless you intentionally re-run seed scripts against prod.
 
 ### 9.5 Neon + Auth notes for serverless
+
 - Prefer Neon **pooled** URL for Vercel serverless functions.
 - After first deploy, open `/login`, sign in as owner, confirm dashboard loads.
 - Sign in as `dev.carnot@gmail.com` and confirm edit/delete controls are hidden and writes redirect/fail.
 
 ### 9.6 Custom domain (optional)
+
 1. Vercel → Project → **Settings → Domains** → add domain.
 2. Update DNS as instructed.
 3. Set `AUTH_URL` to the custom `https://` origin and redeploy.
 
 ### 9.7 Post-deploy smoke test
+
 - [ ] `/login` loads over HTTPS  
 - [ ] Owner can edit a contact status  
 - [ ] Viewer cannot see delete / create controls  

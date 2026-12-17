@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test src/lib/security.test.ts src/lib/permissions.test.ts src/lib/clean.test.ts",
+    "test": "tsx --test src/lib/security.test.ts src/lib/permissions.test.ts src/lib/clean.test.ts src/lib/bid-outcomes.test.ts src/lib/cold-status.test.ts",
     "test:functional": "tsx --env-file=.env.local scripts/functional-audit.ts",
     "test:all": "pnpm test && pnpm test:functional",
     "db:generate": "drizzle-kit generate",
@@ -16,7 +16,10 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed-outreach.ts",
     "db:seed:force": "tsx --env-file=.env.local scripts/seed-outreach.ts --force",
     "db:seed:viewer": "tsx --env-file=.env.local scripts/seed-viewer.ts",
+    "db:seed:cold": "tsx --env-file=.env.local scripts/seed-cold-pipeline.ts",
+    "db:seed:cold:force": "tsx --env-file=.env.local scripts/seed-cold-pipeline.ts --force",
     "db:ensure-login-attempts": "tsx --env-file=.env.local scripts/ensure-login-attempts.ts",
+    "db:ensure-cold": "tsx --env-file=.env.local scripts/ensure-cold-tables.ts",
     "db:clean": "tsx --env-file=.env.local scripts/clean-data.ts"
   },
   "dependencies": {
@@ -30,6 +33,7 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.93.0",
+    "motion": "^15.0.3",
     "next": "16.5.2",
     "next-auth": "5.0.0-beta.32",
     "papaparse": "^5.7.2",
@@ -38,6 +42,7 @@
     "react-hook-form": "^7.93.0",
     "recharts": "^3.11.3",
     "tailwind-merge": "^3.7.3",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

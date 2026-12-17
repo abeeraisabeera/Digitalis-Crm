@@ -8,6 +8,7 @@ import {
 } from "@/actions/contacts";
 import { DeleteContactButton } from "@/components/contacts/delete-contact-button";
 import { Topbar } from "@/components/layout/topbar";
+import { IconSelect } from "@/components/ui/icon-select";
 import { InlineOutreachDate } from "@/components/ui/inline-outreach-date";
 import { StatusSelect } from "@/components/ui/status-select";
 import { listContacts, type ContactSort } from "@/db/queries/contacts";
@@ -81,8 +82,8 @@ export default async function ContactsPage({
   return (
     <>
       <Topbar
-        title="Contacts"
-        subtitle="Search, filter, and sort your Outreach Schedule."
+        title="Client Book contacts"
+        subtitle="Outreach Schedule clients & prospects — not Cold Pipeline."
         userName={session.user.name}
       />
 
@@ -139,10 +140,13 @@ export default async function ContactsPage({
           placeholder="Search…"
           className="filter-input min-w-[10rem] flex-1 basis-[12rem]"
         />
-        <select
+        <IconSelect
           name="status"
           defaultValue={status}
-          className="filter-input w-[8.5rem] shrink-0"
+          compact
+          className="w-[10.5rem] shrink-0"
+          icon="CircleDot"
+          iconMap="clientStatus"
           aria-label="Status"
         >
           <option value="all">All statuses</option>
@@ -151,11 +155,13 @@ export default async function ContactsPage({
               {item === "Retainer" ? "Retainer ★" : item}
             </option>
           ))}
-        </select>
-        <select
+        </IconSelect>
+        <IconSelect
           name="sort"
           defaultValue={sort}
-          className="filter-input w-[10.5rem] shrink-0"
+          compact
+          className="w-[12rem] shrink-0"
+          icon="ArrowDownWideNarrow"
           aria-label="Sort"
         >
           {SORT_OPTIONS.map((option) => (
@@ -163,7 +169,7 @@ export default async function ContactsPage({
               {option.label}
             </option>
           ))}
-        </select>
+        </IconSelect>
         <button type="submit" className="filter-chip is-active">
           Apply
         </button>

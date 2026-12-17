@@ -1,5 +1,6 @@
 import { createContact } from "@/actions/contacts";
 import { Topbar } from "@/components/layout/topbar";
+import { IconSelect } from "@/components/ui/icon-select";
 import { db } from "@/db";
 import { companies } from "@/db/schema";
 import { requireEditor } from "@/lib/permissions";
@@ -43,28 +44,37 @@ export default async function NewContactPage() {
         </label>
         <label className="block text-sm font-medium">
           Company
-          <select name="companyId" className="input-field mt-1.5" defaultValue="">
+          <IconSelect
+            name="companyId"
+            defaultValue=""
+            className="mt-1.5"
+            icon="Building2"
+            aria-label="Company"
+          >
             <option value="">No company</option>
             {companyOptions.map((company) => (
               <option key={company.id} value={company.id}>
                 {company.name}
               </option>
             ))}
-          </select>
+          </IconSelect>
         </label>
         <label className="block text-sm font-medium">
           Relationship status
-          <select
+          <IconSelect
             name="relationshipStatus"
-            className="input-field mt-1.5"
             defaultValue="Warm Lead"
+            className="mt-1.5"
+            icon="CircleDot"
+            iconMap="clientStatus"
+            aria-label="Relationship status"
           >
             {statusSelectOptions.map((status) => (
               <option key={status} value={status}>
                 {status === "Retainer" ? "Retainer ★" : status}
               </option>
             ))}
-          </select>
+          </IconSelect>
         </label>
         <button type="submit" className="btn btn-primary">
           Create contact

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { addresses, companies, contacts, interactions } from "@/db/schema";
 
@@ -8,6 +8,7 @@ export async function getDashboardStats(organizationId: string) {
       contacts: count(),
       retainer: sql<number>`count(*) filter (where ${contacts.relationshipStatus} = 'Retainer')`,
       active: sql<number>`count(*) filter (where ${contacts.relationshipStatus} = 'Active Client')`,
+      fallow: sql<number>`count(*) filter (where ${contacts.relationshipStatus} in ('Fallow', 'Follow'))`,
       ghosted: sql<number>`count(*) filter (where ${contacts.relationshipStatus} = 'Ghosted')`,
       reviewing: sql<number>`count(*) filter (where ${contacts.relationshipStatus} in ('Reviewing', 'Warm Lead', 'Bid Sent'))`,
       missingEmail: sql<number>`count(*) filter (where ${contacts.email} is null or ${contacts.email} = '')`,
@@ -40,6 +41,27 @@ export async function getDashboardStats(organizationId: string) {
       ),
     )
     .orderBy(desc(contacts.lastInteractionAt))
+    .limit(12);
+
+  const fallowClients = await db
+    .select({
+      id: contacts.id,
+      displayName: contacts.displayName,
+      email: contacts.email,
+      firstContactDate: contacts.firstContactDate,
+      lastInteractionAt: contacts.lastInteractionAt,
+      companyName: companies.name,
+    })
+    .from(contacts)
+    .leftJoin(companies, eq(contacts.companyId, companies.id))
+    .where(
+      and(
+        eq(contacts.organizationId, organizationId),
+        isNull(contacts.archivedAt),
+        sql`${contacts.relationshipStatus} in ('Fallow', 'Follow')`,
+      ),
+    )
+    .orderBy(asc(contacts.firstContactDate), desc(contacts.updatedAt))
     .limit(12);
 
   const [companyCount] = await db
@@ -108,6 +130,7 @@ export async function getDashboardStats(organizationId: string) {
       companies: Number(companyCount?.value ?? 0),
       retainer: Number(totals?.retainer ?? 0),
       active: Number(totals?.active ?? 0),
+      fallow: Number(totals?.fallow ?? 0),
       ghosted: Number(totals?.ghosted ?? 0),
       reviewing: Number(totals?.reviewing ?? 0),
       missingEmail: Number(totals?.missingEmail ?? 0),
@@ -120,6 +143,7 @@ export async function getDashboardStats(organizationId: string) {
       value: Number(row.value),
     })),
     retainerClients,
+    fallowClients,
     recentContacts,
     recentInteractions,
   };

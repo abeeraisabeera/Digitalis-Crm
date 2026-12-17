@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  AlertTriangle,
+  CircleDashed,
   CircleDot,
   Sparkles,
   Users,
@@ -20,12 +20,21 @@ export default async function DashboardPage() {
   return (
     <>
       <Topbar
-        title="Outreach overview"
-        subtitle="Retainer clients first — ongoing relationships get the spotlight."
+        title="Client Book overview"
+        subtitle="Historical clients & prospects from the Outreach Schedule — separate from Cold Pipeline."
         userName={session.user.name}
       />
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link href="/contacts?status=Fallow&sort=outreach-oldest" className="block">
+          <KpiCard
+            label="Fallow · needs outreach"
+            value={stats.totals.fallow}
+            hint="Clients waiting to be contacted"
+            icon={<CircleDashed className="h-4 w-4" />}
+            tone="warn"
+          />
+        </Link>
         <KpiCard
           label="Retainer clients"
           value={stats.totals.retainer}
@@ -46,59 +55,101 @@ export default async function DashboardPage() {
           hint={`${stats.totals.companies} companies`}
           icon={<Users className="h-4 w-4" />}
         />
-        <KpiCard
-          label="Needs cleanup"
-          value={
-            stats.totals.messyNames +
-            stats.totals.missingEmail +
-            stats.totals.addressGaps
-          }
-          hint="Messy names, missing email, address gaps"
-          icon={<AlertTriangle className="h-4 w-4" />}
-          tone="warn"
-        />
       </section>
 
-      <section className="panel mt-5 overflow-hidden border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-white">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 px-5 py-4">
-          <div>
-            <h2 className="font-display text-2xl text-ink">Retainer clients</h2>
-            <p className="text-sm text-ink-soft">
-              Ongoing partnerships — edit status anytime from the contacts list or profile.
-            </p>
+      <section className="mt-5 grid gap-5 xl:grid-cols-2">
+        <div className="panel overflow-hidden border-amber-200 bg-gradient-to-br from-amber-50/90 to-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 px-5 py-4">
+            <div>
+              <h2 className="font-display text-2xl text-ink">Fallow · outreach queue</h2>
+              <p className="text-sm text-ink-soft">
+                These clients need contact — oldest Contact Date first.
+              </p>
+            </div>
+            <Link
+              href="/contacts?status=Fallow&sort=outreach-oldest"
+              className="btn btn-secondary"
+            >
+              View all fallow
+            </Link>
           </div>
-          <Link href="/contacts?status=Retainer" className="btn btn-primary">
-            View all retainers
-          </Link>
+          {stats.fallowClients.length === 0 ? (
+            <div className="px-5 py-8 text-sm text-ink-soft">
+              No Fallow clients right now. Contacts marked{" "}
+              <strong>Fallow</strong> will appear here for outreach.
+            </div>
+          ) : (
+            <div className="divide-y divide-amber-100">
+              {stats.fallowClients.map((contact) => (
+                <Link
+                  key={contact.id}
+                  href={`/contacts/${contact.id}`}
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-amber-50/80"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">
+                      {contact.displayName}
+                    </p>
+                    <p className="truncate text-sm text-ink-soft">
+                      {contact.companyName ?? "No company"} ·{" "}
+                      {contact.email ?? "No email"}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right text-sm text-ink-soft">
+                    {contact.firstContactDate
+                      ? format(new Date(contact.firstContactDate), "dd MMM yyyy")
+                      : "No Contact Date"}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
-        {stats.retainerClients.length === 0 ? (
-          <div className="px-5 py-8 text-sm text-ink-soft">
-            No retainer clients yet. Change a contact&apos;s status to{" "}
-            <strong>Retainer</strong> to pin them here.
+
+        <div className="panel overflow-hidden border-emerald-200 bg-gradient-to-br from-emerald-50/90 to-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-100 px-5 py-4">
+            <div>
+              <h2 className="font-display text-2xl text-ink">Retainer clients</h2>
+              <p className="text-sm text-ink-soft">
+                Ongoing partnerships — edit status anytime from contacts.
+              </p>
+            </div>
+            <Link href="/contacts?status=Retainer" className="btn btn-primary">
+              View all retainers
+            </Link>
           </div>
-        ) : (
-          <div className="divide-y divide-emerald-100">
-            {stats.retainerClients.map((contact) => (
-              <Link
-                key={contact.id}
-                href={`/contacts/${contact.id}`}
-                className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-emerald-50/80"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-ink">{contact.displayName}</p>
-                  <p className="truncate text-sm text-ink-soft">
-                    {contact.companyName ?? "No company"} · {contact.email ?? "No email"}
-                  </p>
-                </div>
-                <div className="text-right text-sm text-ink-soft">
-                  {contact.lastInteractionAt
-                    ? format(new Date(contact.lastInteractionAt), "dd MMM yyyy")
-                    : "No date"}
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+          {stats.retainerClients.length === 0 ? (
+            <div className="px-5 py-8 text-sm text-ink-soft">
+              No retainer clients yet. Change a contact&apos;s status to{" "}
+              <strong>Retainer</strong> to pin them here.
+            </div>
+          ) : (
+            <div className="divide-y divide-emerald-100">
+              {stats.retainerClients.map((contact) => (
+                <Link
+                  key={contact.id}
+                  href={`/contacts/${contact.id}`}
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-emerald-50/80"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">
+                      {contact.displayName}
+                    </p>
+                    <p className="truncate text-sm text-ink-soft">
+                      {contact.companyName ?? "No company"} ·{" "}
+                      {contact.email ?? "No email"}
+                    </p>
+                  </div>
+                  <div className="text-right text-sm text-ink-soft">
+                    {contact.lastInteractionAt
+                      ? format(new Date(contact.lastInteractionAt), "dd MMM yyyy")
+                      : "No date"}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       <section className="mt-5 grid gap-5 xl:grid-cols-[1.4fr_1fr]">

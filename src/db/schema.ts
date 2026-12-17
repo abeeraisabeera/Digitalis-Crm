@@ -30,6 +30,20 @@ export const relationshipStatuses = [
 
 export type RelationshipStatus = (typeof relationshipStatuses)[number];
 
+/** Cold Pipeline statuses — separate from Client Book relationship statuses. */
+export const coldOutreachStatuses = [
+  "On-Hold",
+  "Invite Sent",
+  "Unengaged",
+  "Connected",
+  "Ghosted",
+  "Converted",
+  "Retainer",
+  "Lost",
+] as const;
+
+export type ColdOutreachStatus = (typeof coldOutreachStatuses)[number];
+
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
@@ -262,10 +276,61 @@ export const loginAttempts = pgTable("login_attempts", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** Cold Pipeline prospects — isolated from Client Book contacts/companies. */
+export const coldProspects = pgTable(
+  "cold_prospects",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id),
+    businessName: text("business_name").notNull(),
+    contactName: text("contact_name"),
+    domain: text("domain"),
+    website: text("website"),
+    email: text("email"),
+    phone: text("phone"),
+    city: text("city"),
+    state: text("state"),
+    country: text("country"),
+    rawAddress: text("raw_address"),
+    industry: text("industry"),
+    businessDetails: text("business_details"),
+    linkedinUrl: text("linkedin_url"),
+    outreachStatus: text("outreach_status").notNull().default("Invite Sent"),
+    lastContactedAt: timestamp("last_contacted_at", { withTimezone: true }),
+    source: text("source").default("manual"),
+    isFavorite: boolean("is_favorite").notNull().default(false),
+    convertedAt: timestamp("converted_at", { withTimezone: true }),
+    convertedContactId: uuid("converted_contact_id").references(() => contacts.id),
+    convertedCompanyId: uuid("converted_company_id").references(() => companies.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdBy: text("created_by").references(() => users.id),
+  },
+  (t) => [unique("cold_prospects_id_org_unique").on(t.id, t.organizationId)],
+);
+
+export const coldProspectNotes = pgTable("cold_prospect_notes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  organizationId: uuid("organization_id")
+    .notNull()
+    .references(() => organizations.id),
+  coldProspectId: uuid("cold_prospect_id")
+    .notNull()
+    .references(() => coldProspects.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  createdBy: text("created_by").references(() => users.id),
+});
+
 export const organizationsRelations = relations(organizations, ({ many }) => ({
   memberships: many(memberships),
   companies: many(companies),
   contacts: many(contacts),
+  coldProspects: many(coldProspects),
 }));
 
 export const companiesRelations = relations(companies, ({ one, many }) => ({
@@ -321,5 +386,28 @@ export const clientNotesRelations = relations(clientNotes, ({ one }) => ({
   company: one(companies, {
     fields: [clientNotes.companyId],
     references: [companies.id],
+  }),
+}));
+
+export const coldProspectsRelations = relations(coldProspects, ({ one, many }) => ({
+  organization: one(organizations, {
+    fields: [coldProspects.organizationId],
+    references: [organizations.id],
+  }),
+  notes: many(coldProspectNotes),
+  convertedContact: one(contacts, {
+    fields: [coldProspects.convertedContactId],
+    references: [contacts.id],
+  }),
+  convertedCompany: one(companies, {
+    fields: [coldProspects.convertedCompanyId],
+    references: [companies.id],
+  }),
+}));
+
+export const coldProspectNotesRelations = relations(coldProspectNotes, ({ one }) => ({
+  prospect: one(coldProspects, {
+    fields: [coldProspectNotes.coldProspectId],
+    references: [coldProspects.id],
   }),
 }));

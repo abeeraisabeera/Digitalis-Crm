@@ -60,6 +60,20 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 body {
   min-height: 100vh;
   color: var(--ink);
@@ -99,11 +113,22 @@ a {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  border-radius: 0.8rem;
+  border-radius: 0.9rem;
   padding-block: 0.7rem;
   padding-inline: 0.9rem;
   outline: none;
   transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+select.input-field {
+  appearance: none;
+  border-radius: 0.85rem;
+  text-align: left;
+  padding-inline: 0.95rem 2.2rem;
+  font-weight: 500;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23586a74' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
 }
 
 .input-field.has-leading-icon {
@@ -208,15 +233,203 @@ a {
   border: 1px solid color-mix(in oklab, var(--line) 85%, white);
   background: var(--surface);
   color: var(--ink);
-  border-radius: 0.65rem;
-  padding: 0 0.7rem;
+  border-radius: 0.75rem;
+  padding: 0 0.85rem;
   font-size: 0.82rem;
   outline: none;
+  text-align: left;
 }
 
 .filter-input:focus {
   border-color: color-mix(in oklab, var(--brand) 40%, white);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 10%, white);
+}
+
+/* Custom icon dropdown — invoice-management style */
+.select-shell {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+}
+
+.select-shell-compact {
+  width: auto;
+  min-width: 10.5rem;
+}
+
+.select-trigger {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid color-mix(in oklab, var(--line) 90%, white);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 0.85rem;
+  padding: 0.72rem 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  outline: none;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(28, 43, 51, 0.02);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease;
+}
+
+.select-shell-compact .select-trigger {
+  padding: 0.42rem 0.7rem;
+  font-size: 0.8rem;
+  border-radius: 0.75rem;
+}
+
+.select-trigger:hover {
+  border-color: color-mix(in oklab, var(--line) 70%, var(--brand));
+}
+
+.select-trigger:focus-visible,
+.select-trigger.is-open {
+  border-color: color-mix(in oklab, var(--brand) 45%, white);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 14%, white);
+}
+
+.select-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.select-trigger-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--ink-soft);
+}
+
+.select-shell-compact .select-trigger-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.select-trigger-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.select-trigger-chevron {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+  color: var(--ink-soft);
+  transition: transform 160ms ease;
+}
+
+.select-trigger-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.select-menu {
+  max-height: min(18rem, 70vh);
+  overflow-y: auto;
+  border: 1px solid color-mix(in oklab, var(--line) 88%, white);
+  background: var(--surface);
+  border-radius: 0.95rem;
+  padding: 0.4rem;
+  box-shadow:
+    0 18px 40px rgba(28, 43, 51, 0.12),
+    0 2px 6px rgba(28, 43, 51, 0.04);
+}
+
+.select-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.65rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 0.7rem;
+  padding: 0.7rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.select-menu-item:hover {
+  background: var(--surface-muted);
+}
+
+.select-menu-item.is-active {
+  background: color-mix(in oklab, var(--brand-soft) 88%, white);
+  color: var(--brand-strong);
+}
+
+.select-menu-item-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--ink-soft);
+}
+
+.select-menu-item.is-active .select-menu-item-icon {
+  color: var(--brand-strong);
+}
+
+/* Expanding header search — dedicated padding so icon never overlaps text */
+.search-expand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+}
+
+.search-expand-icon {
+  position: absolute;
+  left: 0.85rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+
+.search-expand-input {
+  width: 100%;
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0 2.4rem 0 2.5rem;
+  font-size: 0.875rem;
+  outline: none;
+  box-shadow: var(--shadow);
+}
+
+.search-expand-input:focus {
+  border-color: color-mix(in oklab, var(--brand) 55%, white);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 16%, white);
+}
+
+.search-expand-clear {
+  position: absolute;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+}
+
+.search-expand-clear:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
 }
 
 .filter-icon-btn {
